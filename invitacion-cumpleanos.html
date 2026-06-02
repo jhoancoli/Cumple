@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎂 ¡Feliz Cumpleaños!</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Quicksand:wght@400;600&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #0b0b1e;
+  font-family: 'Quicksand', sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* ─────── FONDO DE ESTRELLAS ESTÁTICAS ─────── */
+.stars-bg {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.star-dot {
+  position: absolute;
+  background: #fff;
+  border-radius: 50%;
+  animation: twinkle var(--dur) ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(1); }
+  50%      { opacity: 1;    transform: scale(2.2); }
+}
+
+/* ─────── NEBULOSAS ─────── */
+.bg-glow {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(90px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.3;
+}
+.bg-glow.g1 {
+  width: 520px; height: 520px;
+  top: -120px; left: -160px;
+  background: radial-gradient(circle, #4d2d8a 0%, transparent 70%);
+}
+.bg-glow.g2 {
+  width: 420px; height: 420px;
+  bottom: -100px; right: -120px;
+  background: radial-gradient(circle, #8a2d6e 0%, transparent 70%);
+}
+
+/* ─────── CANVAS ─────── */
+canvas#fxCanvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ─────── ENVELOPE ─────── */
+.envelope-wrapper {
+  position: relative;
+  width: 360px;
+  height: 250px;
+  z-index: 3;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.envelope-wrapper.hidden {
+  opacity: 0;
+  transform: scale(0.7);
+  pointer-events: none;
+}
+.envelope-body {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: linear-gradient(160deg, #fdf3d0 0%, #e8d5a3 40%, #dcc895 100%);
+  border: 2.5px solid #b8a06e;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 40px rgba(0,0,0,0.06),
+    0 8px 32px rgba(0,0,0,0.45);
+  z-index: 0;
+}
+.envelope-inner-lines {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+.envelope-inner-lines::before,
+.envelope-inner-lines::after {
+  content: '';
+  position: absolute;
+  background: rgba(184,160,110,0.3);
+}
+.envelope-inner-lines::before {
+  top: 0; left: 50%;
+  width: 1px; height: 100%;
+  transform: translateX(-50%);
+}
+.envelope-inner-lines::after {
+  top: 50%; left: 0;
+  width: 100%; height: 1px;
+  transform: translateY(-50%);
+}
+
+/* ── PAPEL / CARTA INTERIOR ── */
+.letter-inside {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 72%;
+  height: 64%;
+  background: linear-gradient(180deg, #fffef9 0%, #faf5e8 100%);
+  border: 1.5px solid #c9b896;
+  border-radius: 3px;
+  z-index: 1;
+  box-shadow: inset 0 0 18px rgba(0,0,0,0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+.letter-inside.revealed { opacity: 1; }
+.letter-inside::before {
+  content: '';
+  position: absolute;
+  top: 14px; bottom: 14px;
+  left: 18px; right: 18px;
+  border: 1px dashed rgba(180,150,100,0.4);
+  border-radius: 1px;
+}
+.letter-inside .li-icon { font-size: 2rem; opacity: 0.7; }
+.letter-inside .li-text {
+  font-family: 'Dancing Script', cursive;
+  font-size: 0.85rem;
+  color: #a09070;
+  text-align: center;
+  line-height: 1.4;
+  opacity: 0.8;
+}
+
+/* ── SOLAPAS ── */
+.flap {
+  position: absolute;
+  background: #ecd9a8;
+  transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  backface-visibility: hidden;
+}
+.flap-top {
+  top: 0; left: 0;
+  width: 100%; height: 185px;
+  transform-origin: top center;
+  z-index: 4;
+  clip-path: polygon(50% 100%, 0% 0%, 100% 0%);
+  background: linear-gradient(180deg, #faf0d2 0%, #eedca8 40%, #e0c890 100%);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.2);
+}
+.flap-top.open { transform: rotateX(-180deg); }
+.flap-right {
+  top: 0; right: 0;
+  width: 175px; height: 100%;
+  transform-origin: right center;
+  z-index: 2;
+  clip-path: polygon(0% 55%, 100% 0%, 100% 100%);
+  background: linear-gradient(-90deg, #f5e5be 0%, #e7d39a 100%);
+  box-shadow: -2px 0 12px rgba(0,0,0,0.14);
+}
+.flap-right.open { transform: rotateY(185deg); }
+.flap-bottom {
+  bottom: 0; left: 0;
+  width: 100%; height: 100px;
+  transform-origin: bottom center;
+  z-index: 2;
+  clip-path: polygon(52% 0%, 0% 100%, 100% 100%);
+  background: linear-gradient(0deg, #f5e5be 0%, #e7d39a 100%);
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.12);
+}
+.flap-bottom.open { transform: rotateX(185deg); }
+.flap-left {
+  top: 0; left: 0;
+  width: 175px; height: 100%;
+  transform-origin: left center;
+  z-index: 2;
+  clip-path: polygon(100% 55%, 0% 0%, 0% 100%);
+  background: linear-gradient(90deg, #f5e5be 0%, #e7d39a 100%);
+  box-shadow: 2px 0 12px rgba(0,0,0,0.14);
+}
+.flap-left.open { transform: rotateY(-185deg); }
+.flap-shadow {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: inset 0 0 25px rgba(0,0,0,0.13);
+  border-radius: 3px;
+}
+
+/* ── SELLO ── */
+.seal-btn {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 70px; height: 70px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  z-index: 10;
+  background: radial-gradient(circle at 40% 35%, #ff6b6b 0%, #cc1a1a 80%, #8b0000 100%);
+  box-shadow:
+    0 4px 16px rgba(180,0,0,0.5),
+    0 1px 4px rgba(0,0,0,0.3),
+    inset 0 2px 4px rgba(255,255,255,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  animation: sealPulse 1s ease-in-out infinite;
+  transition: opacity 0.45s ease, transform 0.45s ease, box-shadow 0.3s ease;
+}
+.seal-btn:hover {
+  transform: translate(-50%, -50%) scale(1.12);
+  box-shadow:
+    0 6px 24px rgba(255,60,60,0.55),
+    0 2px 8px rgba(0,0,0,0.35),
+    inset 0 2px 4px rgba(255,255,255,0.25);
+}
+.seal-btn:active { transform: translate(-50%, -50%) scale(0.94); }
+.seal-btn.gone {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.3);
+}
+.seal-btn::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 2px dashed rgba(255,255,255,0.15);
+  pointer-events: none;
+}
+/* Pulso interior cada medio segundo */
+@keyframes sealPulse {
+  0%, 100% {
+    box-shadow:
+      0 4px 16px rgba(180,0,0,0.5),
+      0 1px 4px rgba(0,0,0,0.3),
+      inset 0 2px 4px rgba(255,255,255,0.2);
+  }
+  50% {
+    box-shadow:
+      0 4px 16px rgba(180,0,0,0.5),
+      0 1px 4px rgba(0,0,0,0.3),
+      inset 0 0 20px rgba(255,255,255,0.55),
+      inset 0 0 40px rgba(255,215,0,0.25),
+      0 0 28px rgba(255,215,0,0.35);
+  }
+}
+
+/* ── BOTÓN INFERIOR ── */
+.btn-sunflower {
+  position: relative;
+  z-index: 5;
+  margin-top: 28px;
+  padding: 14px 38px;
+  font-size: 1.2rem;
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 600;
+  color: #4a3000;
+  background: linear-gradient(135deg, #ffd700 0%, #f0a500 100%);
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  box-shadow: 0 6px 24px rgba(255,215,0,0.4), 0 2px 8px rgba(0,0,0,0.3);
+  transition: opacity 0.4s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+.btn-sunflower.visible {
+  opacity: 1;
+  pointer-events: auto;
+  animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.btn-sunflower.done {
+  opacity: 0;
+  pointer-events: none;
+}
+.btn-sunflower:hover {
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 8px 30px rgba(255,215,0,0.6), 0 4px 12px rgba(0,0,0,0.35);
+}
+.btn-sunflower:active { transform: scale(0.95); }
+
+@keyframes popIn {
+  0%   { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1);   opacity: 1; }
+}
+
+/* ── MENSAJES ── */
+.messages-area {
+  position: relative;
+  z-index: 4;
+  min-height: 54px;
+  margin-top: 24px;
+  text-align: center;
+}
+.message {
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.6);
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+.message.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ═══════════ CARTA FINAL (FLIP 3D) ═══════════ */
+.card-scene {
+  position: fixed;
+  z-index: 20;
+  width: 400px;
+  height: 460px;
+  max-width: 92vw;
+  perspective: 1000px;
+  opacity: 0;
+  transform: scale(0.25);
+  transition: opacity 0.8s cubic-bezier(0.34, 1.56, 0.64, 1),
+              transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+}
+.card-scene.visible {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+.card-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  border-radius: 18px;
+  padding: 36px 28px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── FRONTAL: Felicitación ── */
+.card-front {
+  background: linear-gradient(135deg, #fffef9 0%, #fef7e9 100%);
+  border: 3px solid #d4a843;
+  box-shadow:
+    0 24px 70px rgba(0,0,0,0.55),
+    0 0 80px rgba(255,215,0,0.2);
+  z-index: 1;
+}
+.card-emoji {
+  font-size: 4rem;
+  margin-bottom: 10px;
+  animation: bounceEmoji 0.8s ease infinite alternate;
+}
+@keyframes bounceEmoji {
+  0%   { transform: translateY(0); }
+  100% { transform: translateY(-8px); }
+}
+.card-title {
+  font-family: 'Dancing Script', cursive;
+  font-size: 2.6rem;
+  color: #4a3000;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+.card-subtitle {
+  font-size: 0.95rem;
+  color: #8b6914;
+  margin-bottom: 8px;
+  letter-spacing: 2px;
+}
+.card-body {
+  font-size: 1rem;
+  color: #555;
+  line-height: 1.7;
+  margin: 10px 0 14px;
+}
+.card-signature {
+  font-family: 'Dancing Script', cursive;
+  font-size: 1.5rem;
+  color: #8b6914;
+  margin-top: 12px;
+}
+.card-decor {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 6px 0;
+  font-size: 1.3rem;
+  color: #d4a843;
+}
+.flip-hint {
+  font-size: 0.75rem;
+  color: #b8a06e;
+  margin-top: 10px;
+  letter-spacing: 1px;
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; }
+  50%      { opacity: 1; }
+}
+
+/* ── TRASERA: Datos del evento ── */
+.card-back {
+  background: linear-gradient(135deg, #fdf7e8 0%, #f8ecd0 100%);
+  border: 3px solid #d4a843;
+  box-shadow:
+    0 24px 70px rgba(0,0,0,0.55),
+    0 0 80px rgba(255,215,0,0.2);
+  transform: rotateY(180deg);
+  gap: 6px;
+}
+.back-label-card {
+  font-family: 'Quicksand', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #a09070;
+  margin-bottom: 1px;
+}
+.back-detail-card {
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 600;
+  font-size: 1rem;
+  color: #4a3000;
+  text-align: center;
+}
+.back-detail-card.date {
+  font-size: 1.25rem;
+  color: #7a4a1a;
+}
+.back-msg-card {
+  font-family: 'Dancing Script', cursive;
+  font-size: 1.7rem;
+  color: #8b6914;
+  margin-top: 8px;
+}
+.back-emoji {
+  font-size: 2.5rem;
+  margin: 4px 0;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 480px) {
+  .envelope-wrapper {
+    width: 290px;
+    height: 200px;
+  }
+  .flap-top { height: 150px; }
+  .flap-bottom { height: 80px; }
+  .flap-left, .flap-right { width: 140px; }
+  .seal-btn {
+    width: 56px; height: 56px;
+    font-size: 1.6rem;
+  }
+  .card-scene { width: 310px; height: 420px; }
+  .card-face { padding: 24px 18px; }
+  .card-title { font-size: 2.2rem; }
+  .card-body { font-size: 0.9rem; }
+  .message { font-size: 1rem; }
+  .btn-sunflower { padding: 12px 30px; font-size: 1rem; }
+  .back-detail-card { font-size: 0.85rem; }
+  .back-detail-card.date { font-size: 1.1rem; }
+  .back-msg-card { font-size: 1.4rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="stars-bg" id="starsBg"></div>
+<div class="bg-glow g1"></div>
+<div class="bg-glow g2"></div>
+<canvas id="fxCanvas"></canvas>
+
+<!-- SOBRE -->
+<div class="envelope-wrapper" id="envelopeWrapper">
+  <div class="envelope-body"></div>
+  <div class="envelope-inner-lines"></div>
+
+  <div class="flap flap-top" id="flapTop"></div>
+  <div class="flap flap-right" id="flapRight"></div>
+  <div class="flap flap-bottom" id="flapBottom"></div>
+  <div class="flap flap-left" id="flapLeft"></div>
+  <div class="flap-shadow"></div>
+
+  <div class="letter-inside" id="letterInside">
+    <span class="li-icon">📜</span>
+    <span class="li-text">Una sorpresa<br>te espera...</span>
+  </div>
+
+  <button class="seal-btn" id="sealBtn" title="Abrir sobre">🌻</button>
+</div>
+
+<!-- BOTÓN INFERIOR -->
+<button class="btn-sunflower" id="btnSunflower">Abrir</button>
+
+<!-- MENSAJES -->
+<div class="messages-area">
+  <div class="message" id="messageDisplay"></div>
+</div>
+
+<!-- CARTA FINAL (FLIP) -->
+<div class="card-scene" id="cardScene">
+  <div class="card-inner" id="cardInner">
+    <!-- FRONTAL -->
+    <div class="card-face card-front">
+      <div class="card-emoji">🎂</div>
+      <div class="card-title">¡Feliz Cumpleaños,<br>Querida amiga!</div>
+      <div class="card-subtitle">✦ Un día especial ✦</div>
+      <p class="card-body">
+        Que este nuevo año de vida esté lleno de alegría, amor y sueños cumplidos.
+        Hoy el mundo celebra contigo, porque alguien tan maravillosa como tú
+        merece toda la felicidad del universo.
+      </p>
+      <p class="card-body">
+        ¡Que todos tus deseos se hagan realidad! 🎉
+      </p>
+      <p class="card-body">
+        Y que nunca te falten motivos para sonreír.
+      </p>
+      <div class="card-decor">✦ ✦ ✦</div>
+      <p class="card-signature">— Con mucho cariño —</p>
+      <p class="flip-hint">↻ Toca para ver los detalles ↻</p>
+    </div>
+
+    <!-- TRASERA -->
+    <div class="card-face card-back">
+      <span class="card-decor">✦ ✦ ✦</span>
+      <span class="back-label-card">Lugar</span>
+      <span class="back-detail-card">Burger Mas<br>Cl 64 # 45A 93, Itaguí</span>
+      <span class="back-label-card">Fecha</span>
+      <span class="back-detail-card date">Viernes 5 de Junio</span>
+      <span class="back-label-card">Hora</span>
+      <span class="back-detail-card">6:00 PM</span>
+      <span class="back-emoji">🎈</span>
+      <span class="back-msg-card">¡Te esperamos!</span>
+      <span class="card-decor">✦ ✦ ✦</span>
+      <p class="flip-hint">↻ Toca para volver ↻</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const flaps = [
+    { el: document.getElementById('flapTop'),    name: 'superior' },
+    { el: document.getElementById('flapRight'),  name: 'derecha' },
+    { el: document.getElementById('flapBottom'), name: 'inferior' },
+    { el: document.getElementById('flapLeft'),   name: 'izquierda' },
+  ];
+
+  const messages = [
+    '🥳 ¡Celebra, sonríe y cumple tus sueños!',
+    '🎁 Un día lleno de sorpresas te espera',
+    '🎂 La magia de un nuevo año de vida',
+    '🌟 Hoy brillan más tus deseos y metas',
+  ];
+
+  const btnTexts = ['Sigue abriendo...', 'Ya casi...', '¡Continúa!'];
+
+  const sealBtn       = document.getElementById('sealBtn');
+  const btnSunflower  = document.getElementById('btnSunflower');
+  const msgDisplay    = document.getElementById('messageDisplay');
+  const envelopeWrap  = document.getElementById('envelopeWrapper');
+  const letterInside  = document.getElementById('letterInside');
+  const cardScene     = document.getElementById('cardScene');
+  const cardInner     = document.getElementById('cardInner');
+  const canvas        = document.getElementById('fxCanvas');
+  const ctx           = canvas.getContext('2d');
+
+  let opened = 0;
+  let mode = 'stars';
+  let animationId = null;
+  let burstTimer = null;
+
+  // ─────── ESTRELLAS ESTÁTICAS ───────
+  const starsBg = document.getElementById('starsBg');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    s.classList.add('star-dot');
+    const sz = Math.random() * 2.8 + 1;
+    s.style.width = sz + 'px'; s.style.height = sz + 'px';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.setProperty('--dur', (Math.random() * 3 + 2) + 's');
+    s.style.setProperty('--delay', (Math.random() * 5) + 's');
+    starsBg.appendChild(s);
+  }
+
+  // ─────── RESIZE CANVAS ───────
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function r(min, max) { return Math.random() * (max - min) + min; }
+
+  // ══════ ESTRELLA DE 5 PUNTAS ══════
+  function drawStarShape(ctx, cx, cy, oR, iR) {
+    const step = Math.PI / 5;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 === 0 ? oR : iR;
+      const a = i * step - Math.PI / 2;
+      const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+
+  // ══════ ESTRELLA FLOTANDO ══════
+  class FloatingStar {
+    constructor() { this.reset(true); }
+    reset(init) {
+      this.x = r(0, canvas.width);
+      this.y = init ? r(0, canvas.height) : r(-60, -10);
+      this.oR = r(3, 7); this.iR = this.oR * 0.38;
+      this.speed = r(0.3, 1.4); this.opacity = r(0.25, 0.7);
+      this.angle = r(0, Math.PI*2); this.rotSpd = r(0.005, 0.02);
+      this.wAmp = r(0.2, 0.6); this.wFrq = r(0.008, 0.02);
+      this.wPh = r(0, Math.PI*2);
+      this.color = ['#fffbe6','#fff3b0','#e0f7ff','#ffe0f0'][Math.floor(r(0,4))];
+    }
+    update() {
+      this.wPh += this.wFrq;
+      this.x += Math.sin(this.wPh) * this.wAmp;
+      this.y += this.speed; this.angle += this.rotSpd;
+      if (this.y > canvas.height + 20) this.reset(false);
+    }
+    draw(ctx) {
+      ctx.save(); ctx.globalAlpha = this.opacity;
+      ctx.translate(this.x, this.y); ctx.rotate(this.angle);
+      ctx.fillStyle = this.color;
+      ctx.shadowColor = this.color; ctx.shadowBlur = 8;
+      drawStarShape(ctx, 0, 0, this.oR, this.iR);
+      ctx.restore();
+    }
+  }
+
+  const fs = [];
+  for (let i = 0; i < 35; i++) fs.push(new FloatingStar());
+
+  // ══════ ESTRELLA FUGAZ ══════
+  class ShootingStar {
+    constructor() { this.reset(true); }
+    reset(init) {
+      this.x = init ? r(canvas.width*.1, canvas.width*.9) : r(-100, -20);
+      this.y = r(canvas.height*.05, canvas.height*.5);
+      this.speed = r(3, 8); this.angle = r(-0.3, 0.3);
+      this.opacity = r(0.4, 0.9); this.trail = []; this.alive = true;
+    }
+    update() {
+      this.trail.push({ x: this.x, y: this.y, a: this.opacity });
+      if (this.trail.length > 25) this.trail.shift();
+      this.x += Math.cos(this.angle) * this.speed;
+      this.y += Math.sin(this.angle) * this.speed;
+      for (const t of this.trail) t.a *= 0.9;
+      if (this.x > canvas.width + 120 || this.y < -80 || this.y > canvas.height + 80)
+        this.alive = false;
+    }
+    draw(ctx) {
+      for (let i = 1; i < this.trail.length; i++) {
+        const t = this.trail[i];
+        const a = t.a * (i / this.trail.length);
+        ctx.save(); ctx.globalAlpha = a;
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2;
+        ctx.shadowColor = '#fff'; ctx.shadowBlur = 5;
+        ctx.beginPath();
+        ctx.moveTo(this.trail[i-1].x, this.trail[i-1].y);
+        ctx.lineTo(t.x, t.y); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.save(); ctx.globalAlpha = this.opacity;
+      ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(this.x, this.y, 2.2, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  let shootStars = [];
+  function maybeSpawnShooter() { if (Math.random() < 0.012) shootStars.push(new ShootingStar()); }
+
+  // ══════ FUEGOS ══════
+  class FireParticle {
+    constructor(x, y, c) {
+      this.x = x; this.y = y;
+      const a = r(0, Math.PI*2), s = r(2, 8);
+      this.vx = Math.cos(a) * s; this.vy = Math.sin(a) * s;
+      this.color = c; this.alpha = 1; this.decay = r(0.012, 0.028);
+      this.size = r(1.5, 4.5); this.gravity = 0.06;
+    }
+    update() {
+      this.vx *= 0.99; this.vy *= 0.99; this.vy += this.gravity;
+      this.x += this.vx; this.y += this.vy; this.alpha -= this.decay;
+    }
+    draw(ctx) {
+      ctx.save(); ctx.globalAlpha = this.alpha;
+      ctx.fillStyle = this.color; ctx.shadowColor = this.color; ctx.shadowBlur = 7;
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  class Rocket {
+    constructor(x, y) {
+      this.x = x; this.y = y;
+      this.targetY = r(canvas.height*.08, canvas.height*.45);
+      this.vy = r(7, 14); this.alive = true; this.trail = [];
+    }
+    update() {
+      this.trail.push({ x: this.x, y: this.y, a: 0.6 });
+      if (this.trail.length > 12) this.trail.shift();
+      this.y -= this.vy; this.vy *= 0.975;
+      if (this.y <= this.targetY) { this.alive = false; this.explode(); }
+    }
+    explode() {
+      const colors = [
+        '#ff6b6b','#ffd93d','#6bcb77','#4d96ff',
+        '#ff922b','#ff6eb4','#a66cff','#00d2ff',
+        '#f06595','#fcc419','#20c997','#cc5de8',
+      ];
+      const c = colors[Math.floor(Math.random() * colors.length)];
+      for (let i = 0, n = Math.floor(r(85,155)); i < n; i++)
+        fwP.push(new FireParticle(this.x, this.y, c));
+    }
+    draw(ctx) {
+      for (const t of this.trail) {
+        ctx.save(); ctx.globalAlpha = t.a; ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(t.x, t.y, 1.6, 0, Math.PI*2); ctx.fill();
+        ctx.restore(); t.a *= 0.82;
+      }
+      ctx.save(); ctx.fillStyle = '#fff';
+      ctx.shadowColor = '#ffd93d'; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(this.x, this.y, 2.5, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  let rkts = [], fwP = [];
+  function launchRocket() { rkts.push(new Rocket(r(canvas.width*.12, canvas.width*.88), canvas.height+10)); }
+
+  // ══════ LOOP ══════
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (mode === 'stars') {
+      for (const s of fs) { s.update(); s.draw(ctx); }
+      maybeSpawnShooter();
+      shootStars = shootStars.filter(s => { s.update(); s.draw(ctx); return s.alive; });
+    } else {
+      rkts = rkts.filter(r => { r.update(); r.draw(ctx); return r.alive; });
+      fwP = fwP.filter(p => { p.update(); p.draw(ctx); return p.alpha > 0; });
+    }
+    animationId = requestAnimationFrame(animate);
+  }
+  animate();
+
+  function startFireworks() {
+    if (mode === 'fireworks') return;
+    mode = 'fireworks';
+    fs.length = 0; shootStars.length = 0;
+    rkts = []; fwP = [];
+    for (let i = 0; i < 5; i++) setTimeout(launchRocket, i*150);
+    burstTimer = setInterval(() => {
+      for (let i = 0, n = Math.floor(r(1,4)); i < n; i++) setTimeout(launchRocket, i*110);
+    }, 650);
+  }
+
+  // ══════ APERTURA ══════
+  function openFlap() {
+    if (opened >= 4) return;
+    flaps[opened].el.classList.add('open');
+    showMessage(messages[opened]);
+    opened++;
+    if (opened >= 1) letterInside.classList.add('revealed');
+  }
+
+  sealBtn.addEventListener('click', () => {
+    if (opened >= 4) return;
+    openFlap();
+    sealBtn.classList.add('gone');
+    btnSunflower.textContent = btnTexts[0];
+    btnSunflower.classList.add('visible');
+  });
+
+  btnSunflower.addEventListener('click', () => {
+    if (opened >= 4) return;
+    openFlap();
+    if (opened < 4) btnSunflower.textContent = btnTexts[opened - 1];
+    if (opened === 4) {
+      btnSunflower.classList.add('done');
+      setTimeout(() => {
+        envelopeWrap.classList.add('hidden');
+        cardScene.classList.add('visible');
+        startFireworks();
+      }, 3000);
+    }
+  });
+
+  // ══════ FLIP DE LA CARTA ══════
+  cardInner.addEventListener('click', () => {
+    cardInner.classList.toggle('flipped');
+  });
+
+  function showMessage(t) {
+    msgDisplay.textContent = t;
+    msgDisplay.classList.add('visible');
+  }
+
+  window.addEventListener('beforeunload', () => {
+    if (animationId) cancelAnimationFrame(animationId);
+    if (burstTimer) clearInterval(burstTimer);
+  });
+})();
+</script>
+
+</body>
+</html>
